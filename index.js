@@ -1,7 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -27,6 +27,58 @@ async function run() {
 
     const groupCollection = client.db("groupDB").collection("groups");
 
+
+    // details button
+    app.get('/groups/:id', async (req, res) =>{
+      const id = req.params.id;
+      const product = await groupCollection.findOne({_id: new ObjectId(id)});
+      res.json(product);
+    })
+
+
+
+    // all-groups data get
+
+    app.get('/groups', async(req, res)=>{
+      const result = await groupCollection.find().toArray();
+      res.send(result)
+    });
+
+
+
+
+    // feature-group data get
+    app.get('/featuregroups', async (req, res) => {
+      const today = new Date().toISOString().split('T')[0];
+
+      const ongoinGroups = await groupCollection.find({
+        'startDate' : {$gte: today}
+      })
+      .sort({'startDate': 1})
+      .limit(6)
+      .toArray();
+
+      let result = ongoinGroups;
+
+      if(ongoinGroups.length < 6){
+        const remainingGroups = 6 - ongoinGroups.length;
+        const past = await groupCollection.find({
+        'startDate' : {$lt: today}
+      })
+      .sort({ 'startDate': -1})
+      .limit(remainingGroups)
+      .toArray();
+
+      result = ongoinGroups.concat(past);
+      }
+
+      res.json(result);
+
+      
+    });
+
+
+    // add db from server creategroups
     app.post("/groups", async (req, res) => {
       const newGroup = req.body;
       console.log(newGroup);
