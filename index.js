@@ -27,62 +27,66 @@ async function run() {
 
     const groupCollection = client.db("groupDB").collection("groups");
 
+    // myGroups
+    app.get("/groups/mygroups", async (req, res) => {
+      const email = req.query.email;
+
+      if (!email) {
+      return res.status(400).send({message: "email is required"});
+      }
+      const result = await groupCollection.find({email: email}).toArray();
+      res.send(result);
+    });
 
     // details button
-    app.get('/groups/:id', async (req, res) =>{
+    app.get("/groups/:id", async (req, res) => {
       const id = req.params.id;
-      const product = await groupCollection.findOne({_id: new ObjectId(id)});
+      const product = await groupCollection.findOne({ _id: new ObjectId(id) });
       res.json(product);
-    })
-
-
+    });
 
     // all-groups data get
 
-    app.get('/groups', async(req, res)=>{
+    app.get("/groups", async (req, res) => {
       const result = await groupCollection.find().toArray();
-      res.send(result)
+      res.send(result);
     });
 
-
-
-
     // feature-group data get
-    app.get('/featuregroups', async (req, res) => {
-      const today = new Date().toISOString().split('T')[0];
+    app.get("/featuregroups", async (req, res) => {
+      const today = new Date().toISOString().split("T")[0];
 
-      const ongoinGroups = await groupCollection.find({
-        'startDate' : {$gte: today}
-      })
-      .sort({'startDate': 1})
-      .limit(6)
-      .toArray();
+      const ongoinGroups = await groupCollection
+        .find({
+          startDate: { $gte: today },
+        })
+        .sort({ startDate: 1 })
+        .limit(6)
+        .toArray();
 
       let result = ongoinGroups;
 
-      if(ongoinGroups.length < 6){
+      if (ongoinGroups.length < 6) {
         const remainingGroups = 6 - ongoinGroups.length;
-        const past = await groupCollection.find({
-        'startDate' : {$lt: today}
-      })
-      .sort({ 'startDate': -1})
-      .limit(remainingGroups)
-      .toArray();
+        const past = await groupCollection
+          .find({
+            startDate: { $lt: today },
+          })
+          .sort({ startDate: -1 })
+          .limit(remainingGroups)
+          .toArray();
 
-      result = ongoinGroups.concat(past);
+        result = ongoinGroups.concat(past);
       }
 
       res.json(result);
-
-      
     });
-
 
     // add db from server creategroups
     app.post("/groups", async (req, res) => {
       const newGroup = req.body;
       console.log(newGroup);
-      const result = await  groupCollection.insertOne(newGroup);
+      const result = await groupCollection.insertOne(newGroup);
       res.send(result);
     });
 
