@@ -27,14 +27,38 @@ async function run() {
 
     const groupCollection = client.db("groupDB").collection("groups");
 
+
+
+    // group update
+    app.put('/groups/:id', async (req, res )=>{
+      const id = req.params.id;
+      const filter = {_id: new ObjectId(id)};
+      const options = { upsert: true};
+      const updatedGroup = req.body;
+      const updatedDoc = {
+        $set: updatedGroup
+      }
+      const result = await groupCollection.updateOne(filter, updatedDoc, options);
+      res.send(result);
+    })
+
+    // delete
+    app.delete("/groups/:id", async (req,res) =>{
+     const id = req.params.id;
+      const query = { _id: new ObjectId(id)}
+      const result = await groupCollection.deleteOne(query);
+      res.send(result);
+    })
+
     // myGroups
-    app.get("/groups/mygroups", async (req, res) => {
-      const email = req.query.email;
+    app.get("/mygroups/:email", async (req, res) => {
+      const email = req.params.email;
+      const query = { email: email}
 
       if (!email) {
       return res.status(400).send({message: "email is required"});
       }
-      const result = await groupCollection.find({email: email}).toArray();
+      const result = await groupCollection.find(query).toArray();
       res.send(result);
     });
 
